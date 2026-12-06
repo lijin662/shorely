@@ -54,7 +54,7 @@
 ## 4. 项目结构规划
 
 ```text
-kaobian-copilot/
+shorely/
 ├── backend/                  # FastAPI 核心后端
 │   ├── app/
 │   │   ├── api/              # 路由层（选岗公告、行测关卡、申论私教、商业化、埋点）
