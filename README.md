@@ -34,7 +34,7 @@
 
 ## 3. 技术选型与理由
 
-详细数据库表结构与架构设计见 [docs/TECH_SPEC.md](./docs/TECH_SPEC.md)。
+详细技术架构、数据库表结构、API 契约与执行清单见独立文档目录 **[docs/](./docs/README.md)**（含 [TECH_SPEC.md](./docs/TECH_SPEC.md) 与 [API_AND_AGENT_DESIGN.md](./docs/API_AND_AGENT_DESIGN.md)）。
 
 * **数据库：PostgreSQL + `pgvector`**
   * 一套库同时支撑 **强事务账本（ACID）**、**半结构化考纲/采分点（`JSONB` + GIN 索引）** 以及 **真题/公告 RAG 向量检索（`pgvector`）**，避免多库同步与运维负担。
