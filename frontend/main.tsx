@@ -1,3 +1,12 @@
+import { Message, Card, ActionCard } from "./ui/Card";
+import { Gallery } from "./ui/Gallery";
+import Training from "./Training";
+import Essay from "./Essay";
+import Radar from "./Radar";
+import Settings, { useReminder } from "./Settings";
+import { Flow, Row } from "./Flow";
+import { Setup, type Route } from "./Flow";
+import { read, write, defaults, type Plan } from "./local";
 import Announcements from "./Announcements";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -65,6 +74,25 @@ type Round = {
 };
 function App() {
   const [loaded] = useState(load);
+  const toast = useReminder();
+  const [exit, ask] = useState(false);
+  const [plan, configure] = useState(() =>
+    read<Plan>("shorely.plan", defaults),
+  );
+  const [route, change] = useState<Route | null>(() =>
+    read("shorely.plan", null) || read(key, null) ? null : "welcome",
+  );
+  function open(next: Route | null) {
+    change(next);
+    window.scrollTo(0, 0);
+  }
+  const goal = plan.minutes === 20 ? 4 : plan.minutes === 10 ? 2 : 1;
+  useEffect(() => {
+    const onError = () => warn(true);
+    window.addEventListener("shorely-error", onError);
+    return () => window.removeEventListener("shorely-error", onError);
+  }, []);
+
   const [stats, save] = useState(loaded.stats);
   const [time, tick] = useState(Date.now);
   const [page, go] = useState(0);
@@ -72,6 +100,12 @@ function App() {
   const [warning, warn] = useState(false);
   useEffect(() => {
     try {
+      if (
+        route === "welcome" ||
+        ((route === "goal" || route === "time" || route === "week") &&
+          !read("shorely.plan", null))
+      )
+        return;
       localStorage.setItem(
         key,
         JSON.stringify({ stats, r: r && r.index < r.queue.length ? r : null }),
@@ -98,6 +132,50 @@ function App() {
     set({ unit, queue, index: 0, score: 0, choice: -1, checked: false });
     window.scrollTo(0, 0);
   }
+  if (route && ["welcome", "goal", "time", "week"].includes(route))
+    return (
+      <Setup
+        route={route}
+        open={open}
+        finish={(p) => {
+          write("shorely.plan", p);
+          configure(p);
+          open(null);
+          go(0);
+          if (route === "week" && !s.done && s.hearts && !read(key, null))
+            start(0);
+        }}
+      />
+    );
+  const close = () => open(null);
+  if (route === "test") return <Training close={close} />;
+  if (route === "essay") return <Essay close={close} />;
+  if (route === "radar") return <Radar close={close} />;
+  if (route === "energy")
+    return (
+      <Flow
+        title={s.hearts ? "学习体力" : "休息一会儿"}
+        sub={energy}
+        area="学习地图"
+        back={close}
+      >
+        <img className="rest" src={gull} alt="" />
+        <section className="recall">
+          <h2>还可以免费复习</h2>
+          <p>已通过的关卡、错题订正、隔天复测都不消耗体力。</p>
+        </section>
+        <button
+          className="cta"
+          onClick={() => {
+            go(1);
+            close();
+          }}
+        >
+          去复习
+        </button>
+      </Flow>
+    );
+  if (route) return <Settings route={route} open={open} plan={plan} />;
   const header = (
     <header>
       <div>
@@ -233,19 +311,28 @@ function App() {
     }
     return (
       <article>
+        {exit && (
+          <div className="shade">
+            <section role="dialog" aria-modal="true" aria-label="退出本轮">
+              <h2>要退出本轮吗？</h2>
+              <p>已答错的题会保留在错题本。本轮经验不会结算。</p>
+              <button autoFocus className="cta" onClick={() => ask(false)}>
+                继续答题
+              </button>
+              <button
+                className="link"
+                onClick={() => {
+                  ask(false);
+                  set(null);
+                }}
+              >
+                退出本轮
+              </button>
+            </section>
+          </div>
+        )}
         <div className="row">
-          <button
-            aria-label="退出"
-            onClick={() => {
-              if (
-                (index === 0 && !checked) ||
-                window.confirm(
-                  "要退出本轮吗？已答错的题会保留在错题本，本轮经验不会结算。",
-                )
-              )
-                set(null);
-            }}
-          >
+          <button aria-label="退出" onClick={() => ask(true)}>
             ✕
           </button>
           <progress
@@ -291,13 +378,15 @@ function App() {
           </button>
         ))}
         {checked && (
-          <section aria-live="polite" className={ok ? "yes" : "no"}>
-            <b>
-              {ok ? "答对了！" : "正确答案 " + "ABCD"[right] + " · 稍后再练"}
-            </b>
-            <div>{why}</div>
-            <small>考点 · {skills[id % base.length]}</small>
-          </section>
+          <Message
+            tone={ok ? "success" : "error"}
+            title={
+              ok ? "答对了！" : "正确答案 " + "ABCD"[right] + " · 稍后再练"
+            }
+            footer={"考点 · " + skills[id % base.length]}
+          >
+            {why}
+          </Message>
         )}
         <button className="cta" disabled={choice < 0} onClick={next}>
           {!checked
@@ -310,31 +399,45 @@ function App() {
     );
   }
   const reviewCard = (
-    <section>
-      <h2>错题本</h2>
-      <p>
-        {s.wrong.length
-          ? "还有 " + s.wrong.length + " 道题待订正，复习不扣体力。"
-          : "暂无错题，答错的题会自动收录。"}
-      </p>
-      {s.wrong.length > 0 && (
-        <button className="cta" onClick={() => start(-1)}>
-          开始订正
-        </button>
-      )}
-    </section>
+    <Card
+      icon="book"
+      title="错题本"
+      meta={s.wrong.length ? s.wrong.length + " 题" : undefined}
+      footer={
+        s.wrong.length ? (
+          <button className="cta" onClick={() => start(-1)}>
+            开始订正
+          </button>
+        ) : null
+      }
+    >
+      {s.wrong.length
+        ? "先回想当时的思路，再看解析。复习不扣体力。"
+        : "暂无错题，答错的题会自动收录。"}
+    </Card>
   );
   const daily = (
-    <section>
-      <h2>今日目标</h2>
-      <p>完成 1 轮练习　{Math.min(1, s.today)} / 1</p>
-      <progress value={s.today} max={1} />
-    </section>
+    <Card
+      icon="target"
+      title="今日目标"
+      meta={Math.min(goal, s.today) + " / " + goal}
+      tone={s.today >= goal ? "success" : "plain"}
+      footer={<progress aria-label="今日练习" value={s.today} max={goal} />}
+    >
+      {s.today >= goal
+        ? "目标已达成，今天练习了 " + s.today + " 轮。"
+        : "完成 " + goal + " 轮练习"}
+    </Card>
   );
   return (
     <>
       {header}
-      {warning && <p>浏览器无法保存进度</p>}
+      {toast}
+      {warning && (
+        <Message title="浏览器无法保存进度" tone="caution">
+          关闭此页前请导出学习记录。
+        </Message>
+      )}
       <main>
         <nav>
           {(["map", "book", "user", "news"] as const).map((name, i) => (
@@ -354,7 +457,16 @@ function App() {
           ))}
         </nav>
         {page === 3 ? (
-          <Announcements />
+          <div>
+            {location.protocol !== "file:" && (
+              <Row
+                name="选岗雷达"
+                value="按条件核对职位"
+                click={() => open("radar")}
+              />
+            )}
+            <Announcements />
+          </div>
         ) : page === 0 ? (
           <div className="course">
             <div className="banner">
@@ -373,10 +485,18 @@ function App() {
                 ))}
               </div>
             </div>
+            <div className="tools">
+              <button onClick={() => open("essay")}>申论微练习</button>
+              <button onClick={() => open("test")}>限时训练</button>
+              <button onClick={() => open("goal")}>学习计划</button>
+            </div>
             {due.length > 0 && (
-              <button className="notice active" onClick={() => start(-2)}>
-                隔天复测 · {due.length} 题待练 →
-              </button>
+              <ActionCard
+                title="隔天复测"
+                subtitle={due.length + " 道题待练，点击开始"}
+                icon="review"
+                action={() => start(-2)}
+              />
             )}
             {!s.hearts &&
               (s.wrong.length ? (
@@ -384,7 +504,9 @@ function App() {
                   {energy} · 去订正 →
                 </button>
               ) : (
-                <div className="notice">{energy}，已通关的题可免费重练</div>
+                <button className="notice" onClick={() => open("energy")}>
+                  {energy} · 查看体力
+                </button>
               ))}
             <div className="path">
               <svg viewBox="0 0 320 540" className="trail">
@@ -437,51 +559,97 @@ function App() {
           <div>
             {page === 1 ? (
               <>
-                <section className="recall">
-                  <h2>隔天复测</h2>
-                  <p>
-                    {due.length
-                      ? "今天有 " + due.length + " 道题，换个情境再试一次。"
-                      : Object.keys(s.due).length
-                        ? "今天的复测已完成或尚未到期，明天再来。"
-                        : "首次过关后，次日会出现同考点的新题。"}
-                  </p>
-                  {due.length > 0 ? (
-                    <button className="cta" onClick={() => start(-2)}>
-                      开始复测
-                    </button>
-                  ) : (
-                    <button className="cta" onClick={() => go(0)}>
-                      回到学习地图
-                    </button>
-                  )}
-                </section>
+                {s.today > 0 && !s.wrong.length && !due.length && (
+                  <section className="center">
+                    <img src={gull} alt="" />
+                    <h2>今日复习已完成</h2>
+                  </section>
+                )}
+                <Card
+                  title="隔天复测"
+                  icon="review"
+                  tone="brand"
+                  meta={due.length ? due.length + " 题待练" : undefined}
+                  footer={
+                    due.length ? (
+                      <button className="cta" onClick={() => start(-2)}>
+                        开始复测
+                      </button>
+                    ) : (
+                      <button className="link" onClick={() => go(0)}>
+                        回到学习地图 →
+                      </button>
+                    )
+                  }
+                >
+                  {due.length
+                    ? "换个情境，看看昨天的考点是否掌握。"
+                    : Object.keys(s.due).length
+                      ? "今天没有到期的新题，明天再来。"
+                      : "首次过关后，次日会出现同考点的新题。"}
+                </Card>
                 {reviewCard}
                 {s.wrong.map((id) => (
-                  <section key={id}>{bank[id][0]}</section>
+                  <Card key={id} title={skills[id % base.length]} icon="note">
+                    {bank[id][0]}
+                  </Card>
                 ))}
               </>
             ) : (
               <>
-                <section>
-                  <h2>我的学习</h2>
-                  <p>
-                    连续 {s.streak} 天　·　{s.xp} XP　·　已过 {s.done} 关
-                  </p>
-                  <b>{energy}</b>
-                  <p>
-                    复测首次答对 {s.passed} / {s.tested} 题
-                  </p>
-                  <p>
-                    待复测 {Object.keys(s.due).length} 题 · 今日到期{" "}
-                    {due.length} 题
-                  </p>
-                  <p>
-                    答错扣 1 点，每 30 分钟恢复 1
-                    点。完成一轮即可打卡，首次作答正确每题获得 10 XP。
-                  </p>
-                  进度仅保存在当前浏览器
-                </section>
+                <div className="card-stack">
+                  <Card
+                    title="我的学习"
+                    icon="target"
+                    meta={
+                      <button onClick={() => open("settings")}>
+                        设置与隐私 ›
+                      </button>
+                    }
+                    footer={
+                      <button className="link" onClick={() => open("goal")}>
+                        {plan.exam} · 每天 {plan.minutes} 分钟　›
+                      </button>
+                    }
+                  >
+                    <div className="profile-stats">
+                      {[
+                        ["连续学习", s.streak + " 天"],
+                        ["经验值", s.xp + " XP"],
+                        ["已通关", s.done + " 关"],
+                      ].map(([k, v]) => (
+                        <div key={k}>
+                          <small>{k}</small>
+                          <b>{v}</b>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                  <ActionCard
+                    icon="review"
+                    title={
+                      "复测首次答对 " + s.passed + " / " + s.tested + " 题"
+                    }
+                    subtitle={
+                      "待复测 " +
+                      Object.keys(s.due).length +
+                      " 题 · 今日到期 " +
+                      due.length +
+                      " 题"
+                    }
+                    action={() => go(1)}
+                  />
+                  <ActionCard
+                    icon="info"
+                    title={energy}
+                    subtitle="答错扣 1 点，每 30 分钟恢复 1 点"
+                    action={() => open("energy")}
+                  />
+                  <Message icon="note" title="本机学习记录" live={false}>
+                    完成一轮即可打卡，每道题本轮首次答对可得 10
+                    XP。进度仅保存在当前浏览器。
+                  </Message>
+                </div>
                 <section>
                   <h2>复测记录</h2>
                   <p>
@@ -533,4 +701,9 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+function renderRoute() {
+  root.render(location.hash === "#cards" ? <Gallery /> : <App />);
+}
+window.addEventListener("hashchange", renderRoute);
+renderRoute();

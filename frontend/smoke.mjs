@@ -29,6 +29,7 @@ try {
   const home = async () => {
     await page.getByText("返回学习地图").click();
   };
+  await page.getByText("直接体验").click();
   await page.click(".current");
   await submit(0);
   await page.reload();

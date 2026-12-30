@@ -1,3 +1,4 @@
+import { Message } from "./ui/Card";
 import Positions from "./Positions";
 import { useEffect, useState } from "react";
 
@@ -113,7 +114,7 @@ export default function Announcements() {
           汇集上海市人社局和上岸鸭公考的招考信息。第三方转载及历史公告可能已过期，请以招录机关原文为准。
         </p>
         {file ? (
-          <p>离线版不更新公告，联网后可查看官网。</p>
+          <Message title="离线版不更新公告">联网后可查看官网。</Message>
         ) : (
           <>
             {feed && (
@@ -123,7 +124,9 @@ export default function Announcements() {
               </small>
             )}
             {failed && (
-              <p role="status">暂时无法更新公告，可查看已收藏的内容。</p>
+              <Message tone="caution" title="暂时无法更新公告">
+                可查看已收藏的内容。
+              </Message>
             )}
             <button
               className="refresh"
@@ -189,7 +192,11 @@ export default function Announcements() {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
-            {warning && <p>无法保存收藏，离开后可能丢失。</p>}
+            {warning && (
+              <Message tone="error" title="无法保存收藏">
+                离开后可能丢失。
+              </Message>
+            )}
             <p>
               <small>{rows.length} 条公告 · 按发布栏目筛选</small>
             </p>
@@ -217,13 +224,15 @@ export default function Announcements() {
               );
             })}
             {!rows.length && (
-              <p>
-                {onlySaved && !saved.length
-                  ? "还没有收藏公告。"
-                  : !onlySaved && !feed
-                    ? "暂无可用数据。"
-                    : "没有符合条件的公告。"}
-              </p>
+              <Message
+                title={
+                  onlySaved && !saved.length
+                    ? "还没有收藏公告。"
+                    : !onlySaved && !feed
+                      ? "暂无可用数据。"
+                      : "没有符合条件的公告。"
+                }
+              />
             )}
             {limit < rows.length && (
               <button className="refresh" onClick={() => more(limit + 30)}>

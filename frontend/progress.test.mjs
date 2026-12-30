@@ -62,3 +62,18 @@ test("重复复测不会覆盖首次失误或扩大样本", () => {
   assert.equal(retry.first[18], false);
   assert.deepEqual(retry.due, {});
 });
+import { begin, seconds, report, questions } from "./exam.ts";
+test("模考按开始时间计时，刷新或离开不会重置", () => {
+  const e = begin(t);
+  assert.equal(seconds(e, t), 720);
+  assert.equal(seconds(e, t + 719999), 1);
+  assert.equal(seconds(e, t + 720000), 0);
+  assert.equal(seconds(e, t + 780000), 0);
+  assert.equal(seconds({ ...e, end: t + 15000 }, t + 900000), 705);
+});
+test("模考分别统计正确、错误与未答", () => {
+  const e = begin(t);
+  e.answers[0] = questions[0][2];
+  e.answers[1] = (questions[1][2] + 1) % 4;
+  assert.deepEqual(report(e), { correct: 1, wrong: 1, empty: 8 });
+});

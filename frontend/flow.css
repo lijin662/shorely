@@ -1,0 +1,268 @@
+.flow {
+  width: min(100%, 540px);
+  margin: 0 auto;
+  background: #f6f7ff;
+  color: #262e58;
+  min-height: 100dvh;
+  padding: 24px 20px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.flow h1 {
+  font-size: 26px;
+  font-weight: 900;
+}
+.flow h2 {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.flow p {
+  margin: 8px 0;
+  color: #636f96;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.flow .subtitle {
+  font-size: 14px;
+  margin: -8px 0 14px;
+}
+.flow section,
+.tile,
+.menu-row {
+  margin: 0;
+  background: white;
+  padding: 18px;
+  box-shadow: none;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  text-align: left;
+  width: 100%;
+}
+.flow section.recall {
+  background: #eeedff;
+}
+.menu-row,
+.crumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.menu-row small {
+  color: #5748db;
+  font-size: 14px;
+  max-width: 60%;
+  text-align: right;
+}
+.tile b {
+  font-size: 18px;
+}
+.tile[aria-pressed="true"],
+.menu-row[aria-pressed="true"] {
+  background: #e9e8ff;
+  border-color: #a7a0ff;
+}
+.flow .cta {
+  margin: 18px 0 0;
+  background: #5748db;
+  box-shadow: none;
+  min-height: 55px;
+}
+.flow .cta:disabled {
+  background: #c0c5de;
+}
+.flow > .cta:last-child {
+  margin-top: auto;
+}
+.crumb {
+  color: #5748db;
+  font-size: 15px;
+  margin-bottom: 16px;
+  min-height: 38px;
+}
+.link {
+  color: #5748db;
+  min-height: 44px;
+}
+.welcome {
+  text-align: center;
+  padding-top: 0;
+  align-items: center;
+  gap: 0;
+}
+.welcome .cover {
+  width: calc(100% + 40px);
+}
+.welcome .bird {
+  width: 54%;
+  margin-top: -34px;
+}
+.welcome h1 {
+  color: #5748db;
+  font-size: 40px;
+  margin: 10px 0;
+}
+.welcome h2 {
+  font-size: 22px;
+}
+.welcome p {
+  margin: 28px 0 52px;
+}
+.welcome .cta {
+  margin-top: auto;
+}
+.welcome .link {
+  margin: 16px 0 24px;
+}
+.flow input:not([type="checkbox"]),
+.flow select,
+.flow textarea {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #d7dbf5;
+  border-radius: 14px;
+  width: 100%;
+  padding: 14px;
+  min-width: 0;
+}
+.flow textarea {
+  resize: vertical;
+  min-height: 210px;
+}
+.flow small {
+  color: #616c94;
+}
+.flow .warning {
+  color: #b02b51;
+}
+.flow button:focus-visible {
+  outline: 3px solid #8273ff;
+  outline-offset: 3px;
+}
+@media (min-width: 681px) {
+  .flow {
+    margin: 24px auto;
+    min-height: min(844px, calc(100dvh - 48px));
+    border-radius: 28px;
+    box-shadow: 0 12px 48px #3743a315;
+    overflow: hidden;
+  }
+  .welcome .cover {
+    max-height: 200px;
+    object-fit: cover;
+  }
+  .welcome .bird {
+    max-width: 200px;
+  }
+}
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+.sheet button {
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 16px;
+  font-size: 19px;
+}
+.sheet button[aria-pressed="true"],
+.flow .scorebox {
+  color: white;
+  background: #5748db;
+}
+.scorebox p {
+  color: white;
+}
+.flow .menu-row.correct {
+  background: #daffec;
+  color: #076848;
+}
+.flow .menu-row.incorrect {
+  color: #b02b51;
+  background: #ffe5eb;
+}
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.link:disabled {
+  color: #97a0bc;
+}
+.tools {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 6px;
+  padding: 19px 10px 2px;
+}
+.tools button {
+  font-size: 14px;
+  color: #5748db;
+  background: #eeedff;
+  flex: 1;
+  min-height: 43px;
+  border-radius: 14px;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #22244f77;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.shade section {
+  width: min(100%, 350px);
+  text-align: center;
+}
+.rest {
+  width: 45%;
+  align-self: center;
+}
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 16px;
+  background: #312977;
+  color: white;
+  border-radius: 20px;
+  z-index: 33;
+}
+main > div > .menu-row {
+  margin-bottom: 14px;
+  color: #5748db;
+}
+.flow {
+  overflow-wrap: anywhere;
+}
+.flow label {
+  position: static;
+  display: block;
+  width: 100%;
+  color: #262e58;
+  font-size: 15px;
+  font-weight: 650;
+}
+.flow label input,
+.flow label select {
+  margin-top: 6px;
+}
+.toast {
+  padding: 0;
+  width: min(360px, 92vw);
+  background: none;
+  box-shadow: 0 14px 35px #2835642b;
+}
+.flow .shore-card.action {
+  min-height: 75px;
+}
+.flow .shore-card .cta {
+  margin: 0;
+}
