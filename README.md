@@ -1,11 +1,36 @@
 # 知岸 · Shorely
 
+[版本管理与迭代计划](docs/VERSIONING.md)
+
 > **知考情，稳上岸。**  
 > **AI Wedge (选岗/公告) + Duolingo-style 行测微关卡 + Preply-style 申论 1v1 私教**
 
 **知岸（Shorely）** 是一款面向国内考编与公考人群的原生 AI 备考产品（`Shore` 寓意上岸，`-ly` 呼应消费级教育 App 质感，谐音 *Surely*）。我们不重复造“题海战术”的轮子，而是围绕考生从**报岗决策 -> 日常刷题 -> 主观精批**的真实痛点，构建“高转化引流 + 高频留存 + 高毛利变现”的完整闭环。
 
 ---
+
+## 本地体验 · v0.1
+
+[产品路径](docs/PRODUCT.md) · [三屏设计稿](docs/Shorely.svg) · 在 frontend 下运行 `npm run design` 重新生成 SVG。
+
+当前可用的是 [frontend](frontend) 中的移动网页。后面的架构和商业化章节描述产品规划。第一轮试用参见[试用方案](docs/PILOT.md)。
+
+使用 Node.js 22.22 或更新的兼容版本，在仓库根目录执行以下命令。
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+浏览器打开终端显示的本地地址。每关 3 道题，答错后在本轮末尾订正。闯关体力上限为 5，每 30 分钟恢复 1 点。用尽体力仍可结束当前轮、订正或复测。每关首次完成后，次日本地零点起安排 3 道同考点新题。错题次日再测，首次结果保留。已通关重练、复测和错题本均不扣体力。
+
+- `npm test` 验证学习规则和题库结构。
+- `npm run smoke` 使用本机 Chrome 和临时 Vite 服务回归测试五关与跨日复测。
+- `npm run build` 生成静态网站及可单独打开的 `dist/Shorely.html`。
+- `npm run format` 格式化前端源文件。
+
+本地数据存放在 localStorage，不同网址、离线文件与浏览器之间互不同步。刷新会续练，主动退出会结束当前轮。不要在多标签同时学习。现有题目为自编样题。题目按数组位置关联，调整顺序或增删题目时需要迁移已有进度或更换存储版本。学习进度只存本机。开发版的公告页通过 Vite 代理连接下方公告服务，单文件版不请求接口。
 
 ## 1. 我们的目标（Goals）
 
@@ -77,3 +102,9 @@ shorely/
 - **Phase 1｜访谈与底座搭建**：访谈身边考编朋友确定第一痛点（选岗/公告/行测/申论）；搭建 Docker Compose（PostgreSQL `pgvector` + Redis）与 FastAPI 核心骨架及数据表迁移。
 - **Phase 2｜单点钩子 + 核心闭环**：上线首个引流工具（公告拆解/选岗雷达）+ 行测微关卡（Hearts/Streak）+ 申论 1v1 流式批改 MVP。
 - **Phase 3｜商业化、监控与内测**：接入订阅权益账本、幂等订单与 A/B Paywall 实验；完善 OpenTelemetry + Grafana 看板，开放给考编朋友与小红书种子用户真实使用与迭代。
+
+## 本地公告采集服务
+
+需要 Node.js 22.22+ 和 curl。在仓库根目录执行 `node backend/server.mjs`，然后打开 [公告列表](http://127.0.0.1:8788/api/v1/targets/announcements) 或 [搜索大学](http://127.0.0.1:8788/api/v1/targets/announcements?q=大学)。按 Ctrl+C 停止。仅需更新一次可执行 `node backend/server.mjs --once`。两个模式共用同一缓存，请单实例运行。离线测试用 `node --test backend/server.test.mjs`。
+
+服务启动时及每轮结束 15 分钟后读取[上海人社局事业单位招聘公告首页](https://rsj.sh.gov.cn/tzpgg_17408/index.html)。按原文文件名去重，历史记录保存在 backend/announcements.json。未回填往期分页，历史条目可能已截止或撤回，须打开原文确认。published 为官网发布日期，updatedAt 为最近一次成功采集时间（UTC）。查询按标题包含 q 筛选，返回最近 200 条。采集失败沿用缓存并标记 stale，无缓存时返回 HTTP 503。仅监听本机，无鉴权。

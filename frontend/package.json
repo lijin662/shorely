@@ -1,0 +1,25 @@
+{
+  "name": "shorely",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node offline.mjs",
+    "test": "node --experimental-strip-types --test progress.test.mjs",
+    "smoke": "node --experimental-strip-types smoke.mjs",
+    "format": "prettier --write \"*.{tsx,ts,css,html,mjs}\" package.json tsconfig.json",
+    "design": "node design.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.16",
+    "@types/react-dom": "^19.2.3",
+    "playwright": "^1.66.1",
+    "prettier": "^3.5.3",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.16"
+  }
+}
